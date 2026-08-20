@@ -1,0 +1,103 @@
+desktop YOLO Project   here              Build: Fine-tune YOLOv8 for vehicles, then a second stage for plate localization; benchmark mAP@50 and inference speed on CPU versus GPU.
+Data: UA-DETRAC (~140k annotated traffic-camera frames) for vehicles; open license-plate datasets on Roboflow Universe (CCPD is large but Chinese-plate specific).
+Core methods: COCO/YOLO annotation formats, mAP interpretation, small-object detection, speed-accuracy tradeoffs.
+Why it's intermediate: Detection introduces a different data format, a different metric, and hard engineering constraints (frames per second at deployment), and it maps directly onto RoadGuard-type workloads.roadguard-yolo/
+│
+├── data/
+│   ├── vehicles/
+│   │   ├── images/
+│   │   ├── labels/
+│   │   └── data.yaml
+│   │
+│   └── plates/
+│       ├── images/
+│       ├── labels/
+│       └── data.yaml
+│
+├── models/
+│   ├── vehicle/
+│   └── plate/
+│
+├── src/
+│   ├── train_vehicle.py
+│   ├── train_plate.py
+│   ├── detect.py
+│   ├── benchmark.py
+│   └── utils.py
+│
+├── results/
+│   ├── vehicle/
+│   ├── plate/
+│   └── benchmarks/
+│
+├── requirements.txt
+└── README.md    Pipeline
+Traffic Video / Image
+        │
+        ▼
+┌─────────────────────┐
+│ YOLO Vehicle Model  │
+│ car, bus, truck...  │
+└─────────┬───────────┘
+          │
+          │ vehicle bounding boxes
+          ▼
+┌─────────────────────┐
+│ YOLO Plate Model    │
+│ license plate       │
+└─────────┬───────────┘
+          │
+          ▼
+   Plate Bounding Box
+Main scripts
+File	Purpose
+train_vehicle.py	Fine-tune YOLOv8/YOLO11 on UA-DETRAC
+train_plate.py	Fine-tune YOLO on license-plate dataset
+detect.py	Run the complete vehicle → plate pipeline
+benchmark.py	Compare CPU vs GPU FPS and latency
+utils.py	Common preprocessing/evaluation utilities
+data.yaml concept
+
+For vehicles:
+
+path: ./data/vehicles
+train: images/train
+val: images/val
+
+
+names:
+  0: car
+  1: bus
+  2: truck
+
+For plates:
+
+path: ./data/plates
+train: images/train
+val: images/val
+
+
+names:
+  0: license_plate
+Benchmark
+
+Your final experiment can be very simple:
+
+                    Vehicle Model
+                 ┌─────────────────┐
+CPU              │ mAP@50 | FPS    │
+                 ├─────────────────┤
+GPU              │ mAP@50 | FPS    │
+                 └─────────────────┘
+
+
+                    Plate Model
+                 ┌─────────────────┐
+CPU              │ mAP@50 | FPS    │
+                 ├─────────────────┤
+GPU              │ mAP@50 | FPS    │
+                 └─────────────────┘
+
+The key research question becomes:
+
+How much detection accuracy do we gain from a larger YOLO model, and how much inference speed do we sacrifice on CPU/GPU?
